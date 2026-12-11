@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WSC 2026 Quiz Bank</title>
+<meta name="claude:search" content="A World Scholar's Cup 2026 quiz site with 50 multiple-choice questions on each of the 15 'Are We There Yet?' themes, written from the WSC Beijing Alpacas study pages. Practise a theme with hints and retries, or sit a timed Scholar's Challenge-style test where you may mark several of five answers and earn less the more you mark. Looks like a bubble answer booklet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly study coach; quick, encouraging, exam-like.
+   IDEA: the Scholar's Challenge answer booklet: a question, five bubbles A-E to fill in.
+   PICTURE: the live question card with big bubbles and a bubble-grid answer sheet beside it.
+   COLOUR and TYPE: paper white + deep ink, one violet field, coral for filled bubbles; Archivo + Source Sans 3.
+   LAYOUT: violet header with nav, theme grid on the home view, question + sheet columns in a quiz, stacking under 760px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f5fb,#121022);--paper:light-dark(#ffffff,#1c1a31);--ink:light-dark(#191733,#ecebf7);
+--mute:light-dark(#5d5a78,#a7a4c4);--line:light-dark(#dcd9ec,#34314f);--field:light-dark(#4b2bbd,#4a33b8);
+--acc:light-dark(#ff5a4e,#ff7a6f);--ok:light-dark(#108a55,#3fd18b);--bad:light-dark(#d23a3a,#ff6b6b);--mid:light-dark(#d98a00,#f0a92a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num,.bub,.btn,.navl,.sh{font-family:Archivo,system-ui,sans-serif}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:var(--field);color:#fff;padding:clamp(22px,3.5vw,40px) max(5vw,16px) 0}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(30px,4.6vw,46px);line-height:1.05;font-weight:800;text-wrap:balance}
+header p{margin:8px 0 18px;max-width:64ch;opacity:.88}
+header a{color:inherit}
+nav{display:flex;gap:6px}
+.navl{display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px 12px 0 0;font-weight:700;font-size:15px;text-decoration:none;background:rgba(255,255,255,.14);color:#fff}
+.navl.on{background:var(--bg);color:var(--ink)}
+main{padding:clamp(20px,3vw,40px) max(5vw,16px) 56px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,3vw,34px);box-shadow:0 10px 30px -18px rgba(40,20,120,.35)}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.th{display:flex;gap:14px;align-items:flex-start;text-decoration:none;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;transition:border-color .15s,transform .15s}
+.th:hover{border-color:var(--field);transform:translateY(-2px)}
+.sh{flex:none;width:44px;height:44px;border-radius:50%;background:var(--field);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px}
+.th h3{margin:0 0 4px;font-size:17px;line-height:1.25}
+.th small{color:var(--mute);font-size:14px}
+.stack{display:flex;height:8px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:8px}
+.stack i{display:block;height:100%}
+.intro{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+.intro h2{margin:0;font-size:clamp(24px,3vw,32px)}
+.intro p{margin:4px 0 0;color:var(--mute);max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start}
+.meta{display:flex;justify-content:space-between;gap:12px;color:var(--mute);font-size:15px;margin-bottom:10px;flex-wrap:wrap}
+.num{color:var(--acc);font-weight:800}
+h2.q{margin:0 0 22px;font-size:clamp(21px,2.5vw,28px);line-height:1.25;font-weight:700;text-wrap:balance}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:transparent;border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;min-height:56px;color:inherit;font:inherit;cursor:pointer;transition:border-color .15s,background .15s}
+.opt:hover:not([disabled]){border-color:var(--field)}
+.bub{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:15px}
+.opt.pick .bub{background:var(--acc);border-color:var(--acc);color:#fff}
+.opt.pick{border-color:var(--acc)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.opt.right .bub{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.miss{border-color:var(--bad)}.opt.miss .bub{border-color:var(--bad);color:var(--bad)}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent)}.opt.wrong .bub{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt.cut{opacity:.38}.opt.cut span:last-child{text-decoration:line-through}
+.opt[disabled]{cursor:default}
+.fb,.hint{margin-top:18px;padding:14px 16px;border-radius:12px}
+.fb{background:color-mix(in srgb,var(--field) 9%,transparent)}
+.hint{background:color-mix(in srgb,var(--mid) 14%,transparent);border-left:4px solid var(--mid)}
+.fb b,.hint b{font-family:Archivo,sans-serif}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;align-items:center}
+.row .sp{flex:1}
+.btn{min-height:44px;padding:0 20px;border-radius:12px;border:0;background:var(--field);color:#fff;font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.link{background:transparent;color:var(--mute);padding:0 8px;font-weight:600;text-decoration:underline}
+.btn[disabled]{opacity:.4;cursor:default}
+aside h3{margin:0 0 4px;font-size:16px}
+aside p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.sheet{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;max-height:440px;overflow:auto;padding:2px}
+.cell{aspect-ratio:1;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:700 12px Archivo,sans-serif;color:var(--mute);background:transparent;cursor:pointer;padding:0;min-height:34px}
+.cell.cur{border-color:var(--ink);color:var(--ink);border-width:2.5px}
+.cell.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.cell.mid{background:var(--mid);border-color:var(--mid);color:#fff}
+.cell.no{background:var(--bad);border-color:var(--bad);color:#fff}
+.cell.try{border-color:var(--acc);color:var(--acc);border-style:dashed}
+.cell.ans{background:var(--field);border-color:var(--field);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:12px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0 14px}
+.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.score{font:800 clamp(44px,6vw,64px)/1 Archivo,sans-serif;margin:14px 0 4px}
+.review{margin-top:20px;display:grid;gap:10px}
+.review div{border-left:4px solid var(--bad);padding:6px 12px;font-size:16px}
+.review div.half{border-color:var(--mid)}
+.review small{display:block;color:var(--mute);font-size:14px}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pk{min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--line);background:transparent;color:inherit;font:600 15px "Source Sans 3",sans-serif;cursor:pointer}
+.pk.on{background:var(--field);border-color:var(--field);color:#fff}
+.set{display:grid;gap:18px}
+.set label.l{display:block;font:700 15px Archivo,sans-serif;margin-bottom:8px}
+.rules{margin:0;padding-left:20px;color:var(--mute)}
+.timer{font:800 28px Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.timer.warn{color:var(--bad)}
+.worth{color:var(--mute);font-size:15px}
+.bythm{display:grid;gap:6px;margin-top:16px}
+.bythm div{display:grid;grid-template-columns:minmax(0,1fr) 120px 64px;gap:10px;align-items:center;font-size:15px}
+.bythm .bar{margin:0}
+.bythm span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+footer{color:var(--mute);font-size:14px;text-align:center;padding:0 16px 32px}
+footer a{color:inherit}
+.empty{color:var(--mute)}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}aside{order:-1}.sheet{grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;max-height:150px}.cell{min-height:26px;font-size:10px}.bythm div{grid-template-columns:minmax(0,1fr) 70px 54px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="top"><div><h1>WSC 2026 quiz bank</h1>
+<p>50 questions on each of the 15 themes of “Are We There Yet?”, written from the study pages of <a href="https://www.wscbeijingalpacas.com/2026-scholars-challenge">WSC Beijing Alpacas</a>. Practise with hints, or sit a timed test scored like the Scholar's Challenge.</p></div></div>
+<nav><a class="navl" href="#home" id="nHome">Themes</a><a class="navl" href="#test" id="nTest">Timed test</a></nav>
+</div></header>
+<main><div class="wrap" id="view"><p class="empty" id="loading">Loading questions…</p></div></main>
+<footer>Questions are written from the WSC Beijing Alpacas study pages; check anything surprising against the official curriculum at scholarscup.org.</footer>
+<script>
+{
+const L='ABCDE';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const view=document.getElementById('view');
+const KEY='wscq26.v1';
+let S={};try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+S.p=S.p||{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let D=[];
+let timerId=null;
+
+/* ---------- practice state ---------- */
+const st=i=>{const k=D[i].id;const n=D[i].questions.length;if(!S.p[k]||S.p[k].order.length!==n)S.p[k]={order:D[i].questions.map((_,j)=>j),ans:{},cur:0};return S.p[k]};
+const rec=(s,q)=>s.ans[q]||(s.ans[q]={w:[],h:false,cut:[],ok:false,rev:false});
+const fin=r=>r&&(r.ok||r.rev);
+const kind=r=>!r?'':r.rev?'no':r.ok?(r.w.length||r.h?'mid':'ok'):(r.w.length||r.h?'try':'');
+function counts(i){const s=st(i),c={ok:0,mid:0,no:0,done:0};for(const q of s.order){const k=kind(s.ans[q]);if(k==='ok'||k==='mid'||k==='no'){c[k]++;c.done++}}return c}
+
+function setNav(k){document.getElementById('nHome').classList.toggle('on',k==='home');document.getElementById('nTest').classList.toggle('on',k==='test')}
+
+/* ---------- home ---------- */
+function home(){
+ setNav('home');
+ const tot=D.reduce((n,d)=>n+d.questions.length,0);
+ view.innerHTML=`<div class="intro"><div><h2>Pick a theme</h2><p>${tot} questions. In practice, a wrong answer gives you a hint and another try; the answer only appears if you ask for it. Your progress stays in this browser.</p></div><a class="btn" href="#test">Sit a timed test</a></div>
+ <div class="themes">${D.map((d,i)=>{const c=counts(i),N=d.questions.length;return `<a class="th" href="#t${d.num}"><span class="sh">${d.num}</span><span style="flex:1"><h3>${esc(d.theme)}</h3><small>${c.done?`${c.ok} first try · ${c.mid} with hints · ${N-c.done} left`:`${N} questions`}</small>
+ <span class="stack" aria-hidden="true"><i style="width:${c.ok/N*100}%;background:var(--ok)"></i><i style="width:${c.mid/N*100}%;background:var(--mid)"></i><i style="width:${c.no/N*100}%;background:var(--bad)"></i></span></span></a>`}).join('')}</div>
+ <div class="legend" style="margin-top:16px"><span><i style="background:var(--ok)"></i>Right on the first try</span><span><i style="background:var(--mid)"></i>Right with hints</span><span><i style="background:var(--bad)"></i>Answer shown</span></div>`;
+}
+
+/* ---------- practice ---------- */
+let t=0;
+function hintText(Q){return Q.hint||'Reread the part of the page this question comes from; one option fits it more precisely than the rest.'}
+function practice(i){
+ setNav('home');t=i;
+ const d=D[t];
+ view.innerHTML=`<div class="intro"><div><h2>${d.num}. ${esc(d.theme)}</h2><p>Practice mode: hints and retries, no timer.</p></div><a class="btn ghost" href="#home">All themes</a></div>
+ <div class="grid"><section class="card" id="card" aria-live="polite"></section>
+ <aside class="card"><h3>Answer sheet</h3><p id="sSub"></p><div class="bar"><i id="sBar"></i></div><div class="sheet" id="sheet"></div>
+ <div class="legend"><span><i style="background:var(--ok)"></i>First try</span><span><i style="background:var(--mid)"></i>With hints</span><span><i style="background:var(--bad)"></i>Answer shown</span></div>
+ <div class="row"><button class="btn ghost" id="retryMiss">Redo mistakes</button><button class="btn ghost" id="shuffle">Shuffle</button><button class="btn link" id="reset">Start over</button></div></aside></div>`;
+ document.getElementById('sheet').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;st(t).cur=+b.dataset.p;save();drawP()});
+ document.getElementById('card').addEventListener('click',onCard);
+ document.getElementById('shuffle').onclick=shuffleP;
+ document.getElementById('retryMiss').onclick=redoMistakes;
+ const rb=document.getElementById('reset');
+ rb.onclick=()=>{if(rb.dataset.arm){const s=st(t);s.ans={};s.cur=0;save();drawP();delete rb.dataset.arm;rb.textContent='Start over'}else{rb.dataset.arm=1;rb.textContent='Click again to clear this theme';setTimeout(()=>{delete rb.dataset.arm;rb.textContent='Start over'},3000)}};
+ drawP();
+}
+function drawP(){
+ const card=document.getElementById('card');if(!card)return;
+ const d=D[t],s=st(t),N=s.order.length,c=counts(t);
+ document.getElementById('sSub').textContent=`${c.ok} first try · ${c.mid} with hints · ${c.no} shown · ${N-c.done} left`;
+ document.getElementById('sBar').style.width=(c.done/N*100)+'%';
+ document.getElementById('sheet').innerHTML=s.order.map((q,p)=>`<button class="cell ${kind(s.ans[q])} ${p===s.cur?'cur':''}" data-p="${p}" aria-label="Question ${p+1}">${p+1}</button>`).join('');
+ if(s.cur>=N){
+  const pct=Math.round(c.ok/N*100),miss=s.order.filter(q=>kind(s.ans[q])!=='ok');
+  card.innerHTML=`<div class="meta"><span>Results</span><span>${esc(d.theme)}</span></div><div class="score">${c.ok}/${N}</div>
+  <p>right on the first try (${pct}%). ${c.mid} more with hints, ${c.no} where you looked at the answer${N-c.done?`, ${N-c.done} skipped`:''}.</p>
+  ${miss.length?`<div class="review">${miss.map(q=>{const Q=d.questions[q];return `<div><b>${esc(Q.q)}</b><small>Answer: ${L[Q.answer]}. ${esc(Q.options[Q.answer])}. ${esc(Q.explain)}</small></div>`}).join('')}</div>`:''}
+  <div class="row">${miss.length?`<button class="btn" id="redo">Redo these ${miss.length}</button>`:''}<button class="btn ghost" id="again">Shuffle and retry all</button>${t<D.length-1?`<a class="btn ghost" href="#t${D[t+1].num}">Next theme</a>`:''}</div>`;
+  return;
+ }
+ const qi=s.order[s.cur],Q=d.questions[qi],r=s.ans[qi],done=fin(r),wrong=r?r.w.length:0,showHint=r&&(r.h||wrong>0);
+ let fb='';
+ if(done&&r.ok)fb=`<div class="fb"><b>${wrong||r.h?'Got it.':'Correct, first try.'}</b> ${esc(Q.explain)}</div>`;
+ else if(done)fb=`<div class="fb"><b>The answer is ${L[Q.answer]}.</b> ${esc(Q.explain)}</div>`;
+ card.innerHTML=`<div class="meta"><span>Question <span class="num">${s.cur+1}</span> of ${N}</span><span>${esc(d.theme)}</span></div>
+ <h2 class="q">${esc(Q.q)}</h2>
+ <div class="opts">${Q.options.map((o,k)=>{let cl='';if(done){if(k===Q.answer)cl='right';else if(r.w.includes(k))cl='miss'}else if(r){if(r.w.includes(k))cl='miss cut';else if(r.cut.includes(k))cl='cut'}
+  const off=done||(r&&(r.w.includes(k)||r.cut.includes(k)));return `<button class="opt ${cl}" data-k="${k}" ${off?'disabled':''}><span class="bub">${L[k]}</span><span>${esc(o)}</span></button>`}).join('')}</div>
+ ${!done&&showHint?`<div class="hint"><b>${wrong?(wrong===1?'Not that one. Hint:':'Still not it. Another option is struck out. Hint:'):'Hint:'}</b> ${esc(hintText(Q))}</div>`:''}
+ ${fb}
+ <div class="row"><button class="btn ghost" id="prev" ${s.cur===0?'disabled':''}>Back</button>
+ ${!done&&!showHint?'<button class="btn ghost" id="hintB">Hint</button>':''}
+ ${!done&&wrong>0?'<button class="btn ghost" id="reveal">Show answer</button>':''}
+ <span class="sp"></span>
+ ${r&&(done||wrong||r.h)?'<button class="btn link" id="resetQ">Reset this question</button>':''}
+ <button class="btn" id="next">${done?(s.cur===N-1?'See results':'Next'):'Skip'}</button></div>`;
+}
+function pick(k){const s=st(t),qi=s.order[s.cur],Q=D[t].questions[qi],r=rec(s,qi);if(fin(r))return;
+ if(k===Q.answer){r.ok=true}else if(!r.w.includes(k)){r.w.push(k);
+  if(r.w.length>=2){const left=[0,1,2,3,4].filter(x=>x!==Q.answer&&!r.w.includes(x)&&!r.cut.includes(x));if(left.length>1)r.cut.push(left[Math.floor(Math.random()*left.length)])}
+  if(![0,1,2,3,4].some(x=>x!==Q.answer&&!r.w.includes(x)&&!r.cut.includes(x)))r.ok=true}
+ save();drawP()}
+function shuffleP(){const s=st(t),o=s.order;for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}s.ans={};s.cur=0;save();drawP()}
+function redoMistakes(){const s=st(t);let first=-1;s.order.forEach((q,p)=>{if(kind(s.ans[q])!=='ok'){delete s.ans[q];if(first<0)first=p}});s.cur=first<0?0:first;save();drawP()}
+function onCard(e){const s=st(t);
+ const o=e.target.closest('.opt');if(o){if(!o.disabled)pick(+o.dataset.k);return}
+ const id=e.target.closest('button')?.id,qi=s.order[s.cur];
+ if(id==='next'){s.cur++;save();drawP()}else if(id==='prev'){s.cur=Math.max(0,s.cur-1);save();drawP()}
+ else if(id==='hintB'){rec(s,qi).h=true;save();drawP()}
+ else if(id==='reveal'){rec(s,qi).rev=true;save();drawP()}
+ else if(id==='resetQ'){delete s.ans[qi];save();drawP()}
+ else if(id==='redo')redoMistakes();else if(id==='again')shuffleP()}
+
+/* ---------- timed test (multi-mark, 1/n credit) ---------- */
+S.tset=S.tset||{n:30,th:{}};
+const pts=(m,a)=>m.length&&m.includes(a)?1/m.length:0;
+const fmt=x=>{x=Math.max(0,Math.ceil(x));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+function test(){
+ setNav('test');
+ const T=S.test;
+ if(T&&!T.done&&Date.now()>=T.end){finishTest();}
+ if(S.test&&!S.test.done)return runTest();
+ if(S.test&&S.test.done&&S.test.show)return testResults();
+ const F=S.tset,on=Object.keys(F.th).filter(k=>F.th[k]);
+ const pool=D.filter(d=>!on.length||on.includes(d.id)).reduce((n,d)=>n+d.questions.length,0);
+ view.innerHTML=`<div class="intro"><div><h2>Timed test</h2><p>Scored like the Scholar's Challenge. No hints, no feedback until you hand in.</p></div>${S.test&&S.test.done?'<button class="btn ghost" id="lastRes">Last result</button>':''}</div>
+ <div class="grid"><section class="card set">
+ <div><label class="l">Length</label><div class="picks">${[[20,'20 questions · 10 min'],[30,'30 · 15 min'],[60,'60 · 30 min'],[120,'120 · 60 min']].map(([n,l])=>`<button class="pk ${F.n===n?'on':''}" data-n="${n}">${l}</button>`).join('')}</div></div>
+ <div><label class="l">Themes</label><div class="picks">${D.map(d=>`<button class="pk ${F.th[d.id]?'on':''}" data-th="${d.id}" title="${esc(d.theme)}">${d.num}. ${esc(d.theme)}</button>`).join('')}</div>
+ <p class="worth" style="margin:8px 0 0">${on.length?on.length+' themes chosen':'No theme chosen: questions come from all 15'} · ${pool} questions in the pool.</p></div>
+ <div class="row" style="margin-top:0"><span class="sp"></span><button class="btn" id="go">Start the clock</button></div>
+ </section>
+ <aside class="card"><h3>How marking works</h3><ul class="rules"><li>Each question has five options and one right answer.</li><li>You may mark more than one option.</li><li>If the right answer is among your n marks, you get 1/n of a point: one mark 1, two marks ½, three marks ⅓.</li><li>No right answer among your marks, or nothing marked: 0.</li><li>30 seconds a question. When time runs out, the paper is handed in.</li></ul></aside></div>`;
+ view.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{F.n=+b.dataset.n;save();test()});
+ view.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{F.th[b.dataset.th]=!F.th[b.dataset.th];save();test()});
+ document.getElementById('go').onclick=startTest;
+ const lr=document.getElementById('lastRes');if(lr)lr.onclick=()=>{S.test.show=true;save();test()};
+}
+function startTest(){
+ const F=S.tset,on=Object.keys(F.th).filter(k=>F.th[k]);
+ let pool=[];D.forEach((d,di)=>{if(!on.length||on.includes(d.id))d.questions.forEach((_,qi)=>pool.push([di,qi]))});
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+ const ids=pool.slice(0,Math.min(F.n,pool.length));ids.sort((a,b)=>a[0]-b[0]);
+ S.test={ids,marks:{},i:0,end:Date.now()+ids.length*30000,total:ids.length*30,start:Date.now(),done:false};save();runTest();
+}
+function runTest(){
+ const T=S.test,n=T.ids.length,[di,qi]=T.ids[T.i],Q=D[di].questions[qi],m=T.marks[T.i]||[];
+ const answered=Object.values(T.marks).filter(x=>x.length).length;
+ const w=m.length?`Worth ${m.length===1?'1 point':'1/'+m.length+' point'} if the answer is among your marks.`:'Nothing marked yet.';
+ view.innerHTML=`<div class="grid"><section class="card"><div class="meta"><span>Question <span class="num">${T.i+1}</span> of ${n}</span><span>${D[di].num}. ${esc(D[di].theme)}</span></div>
+ <h2 class="q">${esc(Q.q)}</h2>
+ <div class="opts">${Q.options.map((o,k)=>`<button class="opt ${m.includes(k)?'pick':''}" data-k="${k}" aria-pressed="${m.includes(k)}"><span class="bub">${L[k]}</span><span>${esc(o)}</span></button>`).join('')}</div>
+ <p class="worth" style="margin:14px 0 0">${w} Click an option again to unmark it.</p>
+ <div class="row"><button class="btn ghost" id="tp" ${T.i===0?'disabled':''}>Previous</button><span class="sp"></span><button class="btn" id="tn" ${T.i===n-1?'disabled':''}>Next</button></div></section>
+ <aside class="card"><h3>Time left</h3><div class="timer" id="clock"></div><p>${answered} of ${n} answered</p><div class="sheet" id="tsheet">${T.ids.map((_,j)=>`<button class="cell ${(T.marks[j]||[]).length?'ans':''} ${j===T.i?'cur':''}" data-j="${j}" aria-label="Question ${j+1}">${j+1}</button>`).join('')}</div>
+ <div class="row"><button class="btn" id="handin">Hand in</button></div></aside></div>`;
+ view.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const k=+b.dataset.k,mm=T.marks[T.i]||(T.marks[T.i]=[]);const x=mm.indexOf(k);x>=0?mm.splice(x,1):mm.push(k);save();runTest()});
+ document.getElementById('tp').onclick=()=>{T.i--;save();runTest()};
+ document.getElementById('tn').onclick=()=>{T.i++;save();runTest()};
+ document.getElementById('tsheet').onclick=e=>{const b=e.target.closest('.cell');if(!b)return;T.i=+b.dataset.j;save();runTest()};
+ const hb=document.getElementById('handin');
+ hb.onclick=()=>{const blank=n-answered;if(blank&&!hb.dataset.arm){hb.dataset.arm=1;hb.textContent=`Hand in with ${blank} blank?`;setTimeout(()=>{if(hb.isConnected){delete hb.dataset.arm;hb.textContent='Hand in'}},3000);return}finishTest();test()};
+ tick();
+}
+function tick(){clearInterval(timerId);const c=document.getElementById('clock');if(!c||!S.test||S.test.done)return;
+ const f=()=>{const left=(S.test.end-Date.now())/1000;const el=document.getElementById('clock');if(!el){clearInterval(timerId);return}el.textContent=fmt(left);el.classList.toggle('warn',left<60);if(left<=0){clearInterval(timerId);finishTest();test()}};
+ f();timerId=setInterval(f,500)}
+function finishTest(){const T=S.test;if(!T||T.done)return;T.done=true;T.show=true;T.used=Math.min(T.total,(Date.now()-T.start)/1000);save()}
+function testResults(){
+ clearInterval(timerId);
+ const T=S.test,n=T.ids.length;let score=0,sole=0,hedged=0,wrong=0,blank=0;const by={};
+ const rows=T.ids.map(([di,qi],j)=>{const Q=D[di].questions[qi],m=T.marks[j]||[],p=pts(m,Q.answer);score+=p;
+  if(!m.length)blank++;else if(p===1)sole++;else if(p>0)hedged++;else wrong++;
+  const b=by[di]||(by[di]={n:0,p:0});b.n++;b.p+=p;return{Q,m,p,di}});
+ const pct=Math.round(score/n*100);
+ view.innerHTML=`<div class="intro"><div><h2>Test results</h2><p>${fmt(T.used)} used of ${fmt(T.total)}.</p></div><button class="btn" id="newT">New test</button></div>
+ <div class="grid"><section class="card"><div class="score">${(Math.round(score*100)/100)} / ${n}</div>
+ <p>${pct}%. ${sole} with a single correct mark, ${hedged} hedged correctly, ${wrong} wrong, ${blank} blank.${hedged?' Ruling out one more option on each hedged question would have raised your score.':''}</p>
+ <div class="review">${rows.filter(r=>r.p<1).map(r=>`<div class="${r.p>0?'half':''}"><b>${esc(r.Q.q)}</b><small>Your marks: ${r.m.length?r.m.map(k=>L[k]).join(', '):'none'} · ${r.p>0?Math.round(r.p*100)/100+' point':'0 points'} · Answer: ${L[r.Q.answer]}. ${esc(r.Q.options[r.Q.answer])}. ${esc(r.Q.explain)}</small></div>`).join('')||'<p>Full marks on every question.</p>'}</div></section>
+ <aside class="card"><h3>By theme</h3><div class="bythm">${Object.keys(by).map(di=>{const b=by[di],q=Math.round(b.p/b.n*100);return `<div><span>${D[di].num}. ${esc(D[di].theme)}</span><span class="bar"><i style="width:${q}%"></i></span><span>${q}%</span></div>`}).join('')}</div>
+ <p style="margin-top:14px">Weak theme? Practise it with hints from the Themes page.</p></aside></div>`;
+ document.getElementById('newT').onclick=()=>{S.test.show=false;save();test()};
+}
+
+/* ---------- routing ---------- */
+function route(){
+ clearInterval(timerId);
+ const h=location.hash.slice(1);
+ if(h==='test')return test();
+ const m=/^t(\d+)$/.exec(h);
+ if(m){const i=D.findIndex(d=>d.num===+m[1]);if(i>=0)return practice(i)}
+ home();
+}
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+ const k=e.key.toUpperCase(),i=L.indexOf(k);
+ if(i>=0&&k.length===1){const b=view.querySelectorAll('.opt')[i];if(b&&!b.disabled)b.click()}
+ else if(e.key==='ArrowRight')(document.getElementById('next')||document.getElementById('tn'))?.click();
+ else if(e.key==='ArrowLeft')(document.getElementById('prev')||document.getElementById('tp'))?.click()});
+window.addEventListener('hashchange',()=>{window.scrollTo(0,0);route()});
+fetch('questions.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{D=j;route()})
+ .catch(()=>{view.innerHTML='<p class="empty">The questions could not be loaded. Reload the page to try again.</p>'});
+}
+</script>
+</body>
+</html>
