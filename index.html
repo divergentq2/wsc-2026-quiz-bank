@@ -133,8 +133,10 @@ let timerId=null;
 const st=i=>{const k=D[i].id;const n=D[i].questions.length;if(!S.p[k]||S.p[k].order.length!==n)S.p[k]={order:D[i].questions.map((_,j)=>j),ans:{},cur:0};return S.p[k]};
 const rec=(s,q)=>s.ans[q]||(s.ans[q]={w:[],h:false,cut:[],ok:false,rev:false});
 const fin=r=>r&&(r.ok||r.rev);
-const kind=r=>!r?'':r.rev?'no':r.ok?(r.w.length||r.h?'mid':'ok'):(r.w.length||r.h?'try':'');
-function counts(i){const s=st(i),c={ok:0,mid:0,no:0,done:0};for(const q of s.order){const k=kind(s.ans[q]);if(k==='ok'||k==='mid'||k==='no'){c[k]++;c.done++}}return c}
+const kind=r=>!r?'':r.rev?'no':r.ok?(r.credit===1?'ok':'mid'):(r.w.length||r.h?'try':'');
+function counts(i){const s=st(i),c={ok:0,mid:0,no:0,done:0,pts:0};for(const q of s.order){const r=s.ans[q],k=kind(r);if(k==='ok'||k==='mid'||k==='no'){c[k]++;c.done++;c.pts+=r.credit||0}}c.pts=Math.round(c.pts*100)/100;return c}
+const frac=x=>x===1?'1 point':x>0?'1/'+Math.round(1/x)+' point':'0 points';
+let sel=[],selKey='';
 
 function setNav(k){document.getElementById('nHome').classList.toggle('on',k==='home');document.getElementById('nTest').classList.toggle('on',k==='test')}
 
@@ -142,10 +144,10 @@ function setNav(k){document.getElementById('nHome').classList.toggle('on',k==='h
 function home(){
  setNav('home');
  const tot=D.reduce((n,d)=>n+d.questions.length,0);
- view.innerHTML=`<div class="intro"><div><h2>Pick a theme</h2><p>${tot} questions. In practice, a wrong answer gives you a hint and another try; the answer only appears if you ask for it. Your progress stays in this browser.</p></div><a class="btn" href="#test">Sit a timed test</a></div>
+ view.innerHTML=`<div class="intro"><div><h2>Pick a theme</h2><p>${tot} questions. In practice, mark one or more options and press Submit: one correct mark earns 1 point, the answer among n marks earns 1/n. A wrong submission gives a hint and another try; the answer only appears if you ask for it. Your progress stays in this browser.</p></div><a class="btn" href="#test">Sit a timed test</a></div>
  <div class="themes">${D.map((d,i)=>{const c=counts(i),N=d.questions.length;return `<a class="th" href="#t${d.num}"><span class="sh">${d.num}</span><span style="flex:1"><h3>${esc(d.theme)}</h3><small>${c.done?`${c.ok} first try · ${c.mid} with hints · ${N-c.done} left`:`${N} questions`}</small>
  <span class="stack" aria-hidden="true"><i style="width:${c.ok/N*100}%;background:var(--ok)"></i><i style="width:${c.mid/N*100}%;background:var(--mid)"></i><i style="width:${c.no/N*100}%;background:var(--bad)"></i></span></span></a>`}).join('')}</div>
- <div class="legend" style="margin-top:16px"><span><i style="background:var(--ok)"></i>Right on the first try</span><span><i style="background:var(--mid)"></i>Right with hints</span><span><i style="background:var(--bad)"></i>Answer shown</span></div>`;
+ <div class="legend" style="margin-top:16px"><span><i style="background:var(--ok)"></i>Right on the first try</span><span><i style="background:var(--mid)"></i>Hedged or with hints</span><span><i style="background:var(--bad)"></i>Answer shown</span></div>`;
 }
 
 /* ---------- practice ---------- */
@@ -157,7 +159,7 @@ function practice(i){
  view.innerHTML=`<div class="intro"><div><h2>${d.num}. ${esc(d.theme)}</h2><p>Practice mode: hints and retries, no timer.</p></div><a class="btn ghost" href="#home">All themes</a></div>
  <div class="grid"><section class="card" id="card" aria-live="polite"></section>
  <aside class="card"><h3>Answer sheet</h3><p id="sSub"></p><div class="bar"><i id="sBar"></i></div><div class="sheet" id="sheet"></div>
- <div class="legend"><span><i style="background:var(--ok)"></i>First try</span><span><i style="background:var(--mid)"></i>With hints</span><span><i style="background:var(--bad)"></i>Answer shown</span></div>
+ <div class="legend"><span><i style="background:var(--ok)"></i>First try</span><span><i style="background:var(--mid)"></i>Hedged / hints</span><span><i style="background:var(--bad)"></i>Answer shown</span></div>
  <div class="row"><button class="btn ghost" id="retryMiss">Redo mistakes</button><button class="btn ghost" id="shuffle">Shuffle</button><button class="btn link" id="reset">Start over</button></div></aside></div>`;
  document.getElementById('sheet').addEventListener('click',e=>{const b=e.target.closest('.cell');if(!b)return;st(t).cur=+b.dataset.p;save();drawP()});
  document.getElementById('card').addEventListener('click',onCard);
@@ -170,45 +172,53 @@ function practice(i){
 function drawP(){
  const card=document.getElementById('card');if(!card)return;
  const d=D[t],s=st(t),N=s.order.length,c=counts(t);
- document.getElementById('sSub').textContent=`${c.ok} first try · ${c.mid} with hints · ${c.no} shown · ${N-c.done} left`;
+ document.getElementById('sSub').textContent=`${c.pts} points · ${c.ok} first try · ${c.mid} hedged or with hints · ${c.no} shown · ${N-c.done} left`;
  document.getElementById('sBar').style.width=(c.done/N*100)+'%';
  document.getElementById('sheet').innerHTML=s.order.map((q,p)=>`<button class="cell ${kind(s.ans[q])} ${p===s.cur?'cur':''}" data-p="${p}" aria-label="Question ${p+1}">${p+1}</button>`).join('');
  if(s.cur>=N){
-  const pct=Math.round(c.ok/N*100),miss=s.order.filter(q=>kind(s.ans[q])!=='ok');
-  card.innerHTML=`<div class="meta"><span>Results</span><span>${esc(d.theme)}</span></div><div class="score">${c.ok}/${N}</div>
-  <p>right on the first try (${pct}%). ${c.mid} more with hints, ${c.no} where you looked at the answer${N-c.done?`, ${N-c.done} skipped`:''}.</p>
+  const pct=Math.round(c.pts/N*100),miss=s.order.filter(q=>kind(s.ans[q])!=='ok');
+  card.innerHTML=`<div class="meta"><span>Results</span><span>${esc(d.theme)}</span></div><div class="score">${c.pts} / ${N}</div>
+  <p>points (${pct}%). ${c.ok} right with a single mark on the first try, ${c.mid} hedged or solved with hints, ${c.no} where you looked at the answer${N-c.done?`, ${N-c.done} skipped`:''}. Only your first submission scores: 1 point for one correct mark, 1/n if the answer was among n marks.</p>
   ${miss.length?`<div class="review">${miss.map(q=>{const Q=d.questions[q];return `<div><b>${esc(Q.q)}</b><small>Answer: ${L[Q.answer]}. ${esc(Q.options[Q.answer])}. ${esc(Q.explain)}</small></div>`}).join('')}</div>`:''}
   <div class="row">${miss.length?`<button class="btn" id="redo">Redo these ${miss.length}</button>`:''}<button class="btn ghost" id="again">Shuffle and retry all</button>${t<D.length-1?`<a class="btn ghost" href="#t${D[t+1].num}">Next theme</a>`:''}</div>`;
   return;
  }
- const qi=s.order[s.cur],Q=d.questions[qi],r=s.ans[qi],done=fin(r),wrong=r?r.w.length:0,showHint=r&&(r.h||wrong>0);
+ const qi=s.order[s.cur],Q=d.questions[qi],r=s.ans[qi],done=fin(r),tries=r?r.tries||0:0,showHint=r&&(r.h||tries>0);
+ const key=t+':'+qi;if(key!==selKey){sel=[];selKey=key}
+ const firstGo=!r||(!tries&&!r.h);
  let fb='';
- if(done&&r.ok)fb=`<div class="fb"><b>${wrong||r.h?'Got it.':'Correct, first try.'}</b> ${esc(Q.explain)}</div>`;
+ if(done&&r.ok){const head=r.credit===1?'Correct, first try. 1 point.':r.credit>0?`The answer was among your ${r.n} marks: ${frac(r.credit)}.`:'Got it, after a hint: no points this time.';fb=`<div class="fb"><b>${head}</b> ${esc(Q.explain)}</div>`}
  else if(done)fb=`<div class="fb"><b>The answer is ${L[Q.answer]}.</b> ${esc(Q.explain)}</div>`;
+ const worth=sel.length?(firstGo?`If right, worth ${frac(1/sel.length)}.`:'No points now, but you still get to solve it.'):'Click one or more options, then press Submit.';
  card.innerHTML=`<div class="meta"><span>Question <span class="num">${s.cur+1}</span> of ${N}</span><span>${esc(d.theme)}</span></div>
  <h2 class="q">${esc(Q.q)}</h2>
- <div class="opts">${Q.options.map((o,k)=>{let cl='';if(done){if(k===Q.answer)cl='right';else if(r.w.includes(k))cl='miss'}else if(r){if(r.w.includes(k))cl='miss cut';else if(r.cut.includes(k))cl='cut'}
-  const off=done||(r&&(r.w.includes(k)||r.cut.includes(k)));return `<button class="opt ${cl}" data-k="${k}" ${off?'disabled':''}><span class="bub">${L[k]}</span><span>${esc(o)}</span></button>`}).join('')}</div>
- ${!done&&showHint?`<div class="hint"><b>${wrong?(wrong===1?'Not that one. Hint:':'Still not it. Another option is struck out. Hint:'):'Hint:'}</b> ${esc(hintText(Q))}</div>`:''}
+ <div class="opts">${Q.options.map((o,k)=>{let cl='';if(done){if(k===Q.answer)cl='right';else if(r.w.includes(k)||(r.hx||[]).includes(k))cl='miss'}else{if(r&&r.w.includes(k))cl='miss cut';else if(r&&r.cut.includes(k))cl='cut';else if(sel.includes(k))cl='pick'}
+  const off=done||(r&&(r.w.includes(k)||r.cut.includes(k)));return `<button class="opt ${cl}" data-k="${k}" aria-pressed="${sel.includes(k)}" ${off?'disabled':''}><span class="bub">${L[k]}</span><span>${esc(o)}</span></button>`}).join('')}</div>
+ ${done?'':`<p class="worth" style="margin:12px 0 0">${worth}</p>`}
+ ${!done&&showHint?`<div class="hint"><b>${tries?(tries===1?'Not right. Hint:':'Still not it. Another option is struck out. Hint:'):'Hint:'}</b> ${esc(hintText(Q))}</div>`:''}
  ${fb}
  <div class="row"><button class="btn ghost" id="prev" ${s.cur===0?'disabled':''}>Back</button>
  ${!done&&!showHint?'<button class="btn ghost" id="hintB">Hint</button>':''}
- ${!done&&wrong>0?'<button class="btn ghost" id="reveal">Show answer</button>':''}
+ ${!done&&tries>0?'<button class="btn ghost" id="reveal">Show answer</button>':''}
  <span class="sp"></span>
- ${r&&(done||wrong||r.h)?'<button class="btn link" id="resetQ">Reset this question</button>':''}
- <button class="btn" id="next">${done?(s.cur===N-1?'See results':'Next'):'Skip'}</button></div>`;
+ ${r&&(done||tries||r.h)?'<button class="btn link" id="resetQ">Reset this question</button>':''}
+ ${done?`<button class="btn" id="next">${s.cur===N-1?'See results':'Next'}</button>`:`<button class="btn ghost" id="next">Skip</button><button class="btn" id="submit" ${sel.length?'':'disabled'}>Submit${sel.length>1?' '+sel.length+' marks':''}</button>`}</div>`;
 }
-function pick(k){const s=st(t),qi=s.order[s.cur],Q=D[t].questions[qi],r=rec(s,qi);if(fin(r))return;
- if(k===Q.answer){r.ok=true}else if(!r.w.includes(k)){r.w.push(k);
-  if(r.w.length>=2){const left=[0,1,2,3,4].filter(x=>x!==Q.answer&&!r.w.includes(x)&&!r.cut.includes(x));if(left.length>1)r.cut.push(left[Math.floor(Math.random()*left.length)])}
-  if(![0,1,2,3,4].some(x=>x!==Q.answer&&!r.w.includes(x)&&!r.cut.includes(x)))r.ok=true}
+function toggle(k){const x=sel.indexOf(k);x>=0?sel.splice(x,1):sel.push(k);drawP()}
+function submit(){if(!sel.length)return;const s=st(t),qi=s.order[s.cur],Q=D[t].questions[qi],r=rec(s,qi);if(fin(r))return;
+ const marks=sel.slice();sel=[];const first=!(r.tries||0)&&!r.h;r.tries=(r.tries||0)+1;
+ if(marks.includes(Q.answer)){r.ok=true;r.n=marks.length;r.credit=first?1/marks.length:0;r.hx=marks.filter(k=>k!==Q.answer)}
+ else{marks.forEach(k=>{if(!r.w.includes(k))r.w.push(k)});
+  if(r.tries>=2){const left=[0,1,2,3,4].filter(x=>x!==Q.answer&&!r.w.includes(x)&&!r.cut.includes(x));if(left.length>1)r.cut.push(left[Math.floor(Math.random()*left.length)])}
+  if(![0,1,2,3,4].some(x=>x!==Q.answer&&!r.w.includes(x)&&!r.cut.includes(x))){r.ok=true;r.credit=0;r.n=1}}
  save();drawP()}
 function shuffleP(){const s=st(t),o=s.order;for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}s.ans={};s.cur=0;save();drawP()}
 function redoMistakes(){const s=st(t);let first=-1;s.order.forEach((q,p)=>{if(kind(s.ans[q])!=='ok'){delete s.ans[q];if(first<0)first=p}});s.cur=first<0?0:first;save();drawP()}
 function onCard(e){const s=st(t);
- const o=e.target.closest('.opt');if(o){if(!o.disabled)pick(+o.dataset.k);return}
+ const o=e.target.closest('.opt');if(o){if(!o.disabled)toggle(+o.dataset.k);return}
  const id=e.target.closest('button')?.id,qi=s.order[s.cur];
- if(id==='next'){s.cur++;save();drawP()}else if(id==='prev'){s.cur=Math.max(0,s.cur-1);save();drawP()}
+ if(id==='submit')submit();
+ else if(id==='next'){s.cur++;save();drawP()}else if(id==='prev'){s.cur=Math.max(0,s.cur-1);save();drawP()}
  else if(id==='hintB'){rec(s,qi).h=true;save();drawP()}
  else if(id==='reveal'){rec(s,qi).rev=true;save();drawP()}
  else if(id==='resetQ'){delete s.ans[qi];save();drawP()}
@@ -297,6 +307,7 @@ function route(){
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test(e.target.tagName))return;
  const k=e.key.toUpperCase(),i=L.indexOf(k);
  if(i>=0&&k.length===1){const b=view.querySelectorAll('.opt')[i];if(b&&!b.disabled)b.click()}
+ else if(e.key==='Enter'&&!/BUTTON|A/.test(e.target.tagName)){const b=document.getElementById('submit');if(b&&!b.disabled)b.click();else{const n=document.getElementById('next');if(n&&!document.getElementById('submit'))n.click()}}
  else if(e.key==='ArrowRight')(document.getElementById('next')||document.getElementById('tn'))?.click();
  else if(e.key==='ArrowLeft')(document.getElementById('prev')||document.getElementById('tp'))?.click()});
 window.addEventListener('hashchange',()=>{window.scrollTo(0,0);route()});
